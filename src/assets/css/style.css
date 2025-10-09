@@ -1,0 +1,39 @@
+.registration-form{
+  width: 80%;
+  padding:5%;
+  margin: 10% auto;
+  background: #ddd;
+}
+.registration-form h2{
+  text-align: center;
+  margin: 5px 0;
+}
+.registration-form .flex{
+  width: 100%;
+  display: flex;
+  align-items: center;
+  margin: 10px;
+}
+.registration-form .flex input[type=text] {
+  width: 110px;
+  border: none;
+  outline: none;
+  height: 38px;
+  padding-left: 15px;
+}
+
+.card-container{
+  border-radius: 20px;
+  box-shadow: 10px 10px 10px rgb(80, 79, 79);
+  margin: 20px;
+  grid-column: span 4;
+  
+}
+img{
+  height: 250px;
+  width: 240px; 
+}
+
+    
+
+    
