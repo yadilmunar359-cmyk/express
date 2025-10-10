@@ -1,5 +1,8 @@
 import express from 'express'
  import { Pool } from "pg";
+ import bcrypt from "bcrypt";
+ import flash from 'express-flash';
+ import session from 'express-session';
 
 const db = new Pool({
   user: 'postgres',
@@ -21,11 +24,26 @@ app.set("views" ,"src/assets/views");
 app.use(express.static("src/assets"));
 app.use(express.urlencoded({ extended: false}));
 
+app.use(session({
+  secret: 'secretkey',
+  resave: false,
+  saveUninitialized: true,
+ 
+}));
+app.use(flash());
+
 app.get("/contact", contact)
 app.post("/contact", handleContact);
 app.get("/home", home);
 app.get("/porto/:id", portofolioDetail)
 
+app.get("/login", login);
+app.post("/login", handleLogin);
+
+
+
+app.post("/register", handleRegister)
+app.get("/register",register);
 
 
 app.listen(port, () => {
@@ -34,8 +52,15 @@ app.listen(port, () => {
 
  async function home(req, res) {
   const query = 'SELECT * FROM project1'
-  const result = await db.query(query)
- res.render("index", { result });
+  const result = await db.query(query);
+
+  let userData
+  if (req.session.user) {
+    userData = req.session.user.name;
+
+  }
+  
+ res.render("index", { userData });
 }
 function contact(req, res) {
   const phoneNumber = 83345678;
@@ -70,3 +95,61 @@ function portofolioDetail(req, res) {
   res.render("porto", { id});
   
 }
+function register(req ,res) {
+  res.render("register", { massage: req.flash("erorr")})
+};
+ async function handleRegister(req, res) {
+  let {name, eimail, password} = req.body;
+
+  const isRegistered = await  db.query(
+  `SELECT * FROM public.userr WHERE eimail= '${eimail}'`
+     );
+
+ console.log(isRegistered.rows);
+  
+  if (isRegistered) {
+   // req.flash('eror', 'eimail sudah terdaftar')
+   return res.redirect("/register")
+    
+  }
+
+ const hashedPassword = await bcrypt.hash(password,10)
+
+ const query = `INSERT INTO public.userr (name,eimail,password) VALUES ('${name}','${eimail}','${hashedPassword}')`;
+  const result = await db.query(query);
+  res.redirect("/login");
+};
+
+function login(req,res) {
+res.render("login", { massage: req.flash('erorr')})
+  
+};
+ async function handleLogin(req,res) {
+  const {eimail, password} = req.body
+
+   const isRegistered = await  db.query(
+    `SELECT * FROM public.userr WHERE eimail= '${eimail}'`
+      );
+
+const isMatch = await bcrypt.compare(password, isRegistered.rows[0].password)
+//console.log(isMatch);
+
+if (!isMatch) {
+  req.flash("erorr", "password salah");
+ return res.redirect("/login")
+}
+req.session.user = {
+  name :isRegistered.rows[0].name,
+}
+res.redirect("/home")
+}
+
+ app.get('/logout', (req, res) => {
+  req.session.destroy((err) => {
+    if (err) {
+      console.log(err);
+    } else {
+      res.redirect('/login');
+    }
+  });
+}); 
