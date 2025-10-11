@@ -3,6 +3,9 @@ import express from 'express'
  import bcrypt from "bcrypt";
  import flash from 'express-flash';
  import session from 'express-session';
+ import multer from 'multer';
+ import path from 'path';
+ import { log, profile } from 'console';
 
 const db = new Pool({
   user: 'postgres',
@@ -30,7 +33,21 @@ app.use(session({
   saveUninitialized: true,
  
 }));
+
 app.use(flash());
+
+const storage = multer.diskStorage({
+  destination: function (req, file, cb) {
+    cb(null, "./src/assets/uploads")
+  },
+  filename: function (req, file, cb) {
+    
+    cb(null, file.fieldname + Date.now() + path.extname
+    (file.originalname))
+  },
+})
+
+const upload = multer({ storage: storage })
 
 app.get("/contact", contact)
 app.post("/contact", handleContact);
@@ -39,11 +56,11 @@ app.get("/porto/:id", portofolioDetail)
 
 app.get("/login", login);
 app.post("/login", handleLogin);
+app.get("/logout", logout)
 
 
-
-app.post("/register", handleRegister)
-app.get("/register",register);
+app.post("/register",upload.single("profile"), handleRegister)
+app.get("/register" ,register);
 
 
 app.listen(port, () => {
@@ -51,12 +68,19 @@ app.listen(port, () => {
 });
 
  async function home(req, res) {
-  const query = 'SELECT * FROM project1'
+   let userData; 
+  if (req.session.user) {
+    
+  
+  const query = `SELECT profile FROM public.userr WHERE eimail=
+  '${req.session.user.eimail}'`;
   const result = await db.query(query);
 
-  let userData
-  if (req.session.user) {
-    userData = req.session.user.name;
+
+  //console.log(result.rows);
+  userData = {name: req.session.user.name,
+    eimail: req.session.user.eimail,
+    profile: result.rows[0].profile}
 
   }
   
@@ -99,23 +123,28 @@ function register(req ,res) {
   res.render("register", { massage: req.flash("erorr")})
 };
  async function handleRegister(req, res) {
-  let {name, eimail, password} = req.body;
+  let {name, eimail, password,} = req.body;
 
+ //return console.log(req.file);
   const isRegistered = await  db.query(
+
   `SELECT * FROM public.userr WHERE eimail= '${eimail}'`
      );
 
- console.log(isRegistered.rows);
+     console.log(isRegistered.rows);
+     
   
-  if (isRegistered) {
-   // req.flash('eror', 'eimail sudah terdaftar')
+  if (isRegistered.rows.length > 0) {
+    req.flash('eror', 'eimail sudah terdaftar')
    return res.redirect("/register")
     
   }
+ 
 
  const hashedPassword = await bcrypt.hash(password,10)
 
- const query = `INSERT INTO public.userr (name,eimail,password) VALUES ('${name}','${eimail}','${hashedPassword}')`;
+ const query = `INSERT INTO public.userr (name,eimail,password,profile)
+  VALUES ('${name}','${eimail}','${hashedPassword}','${req.file.filename}')`;
   const result = await db.query(query);
   res.redirect("/login");
 };
@@ -140,16 +169,13 @@ if (!isMatch) {
 }
 req.session.user = {
   name :isRegistered.rows[0].name,
+  eimail :isRegistered.rows[0].eimail
 }
 res.redirect("/home")
 }
 
- app.get('/logout', (req, res) => {
-  req.session.destroy((err) => {
-    if (err) {
-      console.log(err);
-    } else {
-      res.redirect('/login');
-    }
-  });
-}); 
+function logout(req, res) {
+  req.session.destroy()
+  res.redirect("/home")
+  
+}

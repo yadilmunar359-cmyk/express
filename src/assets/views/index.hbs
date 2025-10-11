@@ -18,24 +18,35 @@
         <li class="nav-item">
           <a class="nav-link active" aria-current="page" href="#">Home</a>
         </li>
+
         <li class="nav-item">
+          
           <a class="nav-link" href="register">register</a>
         </li>
-        <li class="nav-item">
-          <a class="nav-link" href="/login">login</a>
-        </li>
-        <li class="nav-item">
-          <a class="nav-link" href="/logout">logout</a>
-        </li>
         
+        <li class="nav-item">
+          {{#if userData}}
+          <a class="nav-link" href="/logout">logout</a>
+           
+        </li>
+        <li class="nav-item">
+          {{else}}
+          <a class="nav-link" href="/login">login</a>
+          {{/if}}
+        </li>
       </ul>
     </div>
   </div>
 </nav>
 {{#if userData}}
-<h2>hello {{userData}}</h2>
+<h2>hello {{userData.name}}</h2>
+<h2>hello 
+  {{userData.eimail}}
+
+</h2>
+<img src="../uploads/{{userData.profile}}" alt="" >
 {{/if}}
-<hr>
+
    <p>home</p> 
    <a href="/porto/2">click here</a>
 
